@@ -24,7 +24,7 @@ eks_addons:
   metrics_server: v0.9.0-eksbuild.14
 
 application:
-  online_boutique: TBD
+  online_boutique: v0.10.7 (release/kubernetes-manifests.yaml, sha256 ae3c20181c051048e6a5cae51fa530681affa4043ba60ae95d4f39e1262f2744)
 
 components:
   kube_prometheus_stack: TBD
