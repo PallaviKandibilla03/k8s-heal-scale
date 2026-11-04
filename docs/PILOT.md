@@ -7,7 +7,7 @@ rule in the Methodology and frozen before the first confirmatory run.
 
 | Item | Rule | Value | Evidence |
 |---|---|---|---|
-| Kubernetes version | In EKS standard support | TBD | |
+| Kubernetes version | In EKS standard support | 1.35 (standard support until 2027-03-27) | aws eks describe-cluster-versions, 2026-11-04 |
 | Base rate R | B-S: frontend at 3 replicas, CPU 70-90% of target | TBD | |
 | Other services' CPU | 50-95% of target, else adjust request once | TBD | |
 | Request-rate ratios | Each autoscaled service relative to frontend | TBD | |

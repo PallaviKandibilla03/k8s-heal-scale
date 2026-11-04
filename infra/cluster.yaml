@@ -1,0 +1,46 @@
+# EKS testbed: 3 application nodes for Online Boutique and 1 tainted tools node for
+# monitoring, load generation, fault injection, the controller and the run harness.
+# Fixed node count (no node autoscaling), on-demand m5.large, no NAT gateway.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: k8s-heal-scale
+  region: eu-west-1
+  version: "1.35"
+
+availabilityZones: ["eu-west-1a", "eu-west-1b"]
+
+vpc:
+  nat:
+    gateway: Disable
+
+iam:
+  withOIDC: true
+
+managedNodeGroups:
+  - name: app
+    instanceType: m5.large
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 3
+    minSize: 0
+    maxSize: 3
+    volumeSize: 30
+    availabilityZones: ["eu-west-1a"]
+    labels:
+      role: app
+
+  - name: tools
+    instanceType: m5.large
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 1
+    minSize: 0
+    maxSize: 1
+    volumeSize: 30
+    availabilityZones: ["eu-west-1a"]
+    labels:
+      role: tools
+    taints:
+      - key: dedicated
+        value: tools
+        effect: NoSchedule
