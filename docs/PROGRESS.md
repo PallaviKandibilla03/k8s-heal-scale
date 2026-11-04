@@ -3,7 +3,7 @@
 ## 4-5 Nov: Testbed build
 - [x] Local tools installed and versions recorded
 - [x] Repository created
-- [ ] AWS Budgets alerts ($50, $100, $130)
+- [x] AWS Budgets alerts (budget eks-study-150: US$150 annual, alerts at 10-100%)
 - [ ] EKS cluster (3 app nodes, 1 tools node)
 - [ ] Online Boutique deployed
 - [ ] Prometheus and kube-state-metrics deployed
