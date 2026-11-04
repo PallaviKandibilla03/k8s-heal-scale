@@ -4,7 +4,8 @@
 - [x] Local tools installed and versions recorded
 - [x] Repository created
 - [x] AWS Budgets alerts (budget eks-study-150: US$150 annual, alerts at 10-100%)
-- [ ] EKS cluster (3 app nodes, 1 tools node)
+- [x] EKS cluster (3 app nodes, 1 tools node)
+- [x] S3 bucket for raw run data
 - [ ] Online Boutique deployed
 - [ ] Prometheus and kube-state-metrics deployed
 - [ ] Prometheus Adapter (cpu_util_all, cpu_util_ready)
