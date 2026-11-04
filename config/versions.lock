@@ -12,7 +12,16 @@ local_tools:
 cluster:
   region: eu-west-1
   kubernetes_version: "1.35"
+  eks_platform_version: eks.27
+  kubelet_version: v1.35.9-eks-6e7947a
+  node_ami: AmazonLinux2023 1.35.9-20261031
   instance_type: m5.large
+
+eks_addons:
+  vpc_cni: v1.22.4-eksbuild.10
+  kube_proxy: v1.35.3-eksbuild.62
+  coredns: v1.13.2-eksbuild.62
+  metrics_server: v0.9.0-eksbuild.14
 
 application:
   online_boutique: TBD
