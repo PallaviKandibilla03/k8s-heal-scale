@@ -1,0 +1,11 @@
+# Raw run data is stored in S3, not in Git
+data/raw/
+
+# Python local files
+.venv/
+__pycache__/
+*.pyc
+
+# Credentials
+.env
+*.kubeconfig

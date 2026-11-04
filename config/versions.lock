@@ -1,0 +1,24 @@
+# Versions used to build and operate the testbed.
+# TBD values are recorded when each component is installed.
+
+local_tools:
+  os: Ubuntu 26.04 on WSL2
+  aws_cli: 2.39.4
+  kubectl: 1.35.10
+  eksctl: 0.231.0
+  helm: 3.22.1
+  python: 3.14.4
+
+cluster:
+  region: eu-west-1
+  kubernetes_version: TBD
+  instance_type: m5.large
+
+application:
+  online_boutique: TBD
+
+components:
+  kube_prometheus_stack: TBD
+  prometheus_adapter: TBD
+  chaos_mesh: TBD
+  k6: TBD
