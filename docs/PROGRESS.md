@@ -6,12 +6,12 @@
 - [x] AWS Budgets alerts (budget eks-study-150: US$150 annual, alerts at 10-100%)
 - [x] EKS cluster (3 app nodes, 1 tools node)
 - [x] S3 bucket for raw run data
-- [ ] Online Boutique deployed
-- [ ] Prometheus and kube-state-metrics deployed
-- [ ] Prometheus Adapter (cpu_util_all, cpu_util_ready)
-- [ ] Chaos Mesh deployed
+- [x] Online Boutique deployed
+- [x] Prometheus and kube-state-metrics deployed
+- [x] Prometheus Adapter (cpu_util_all, cpu_util_ready)
+- [x] Chaos Mesh deployed
 - [ ] k6 running in the cluster
-- [ ] HPA for C0
+- [x] HPA for C0
 - [ ] One manual C0 run with raw data exported
 
 ## 6 Nov: Automation and pilot start

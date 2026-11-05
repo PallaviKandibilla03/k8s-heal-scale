@@ -42,5 +42,5 @@ rules:
           /
           sum by (<<.GroupBy>>) (kube_pod_container_resource_requests{<<.LabelMatchers>>,resource="cpu"})
         )
-        and on (namespace, pod) (kube_pod_status_ready{<<.LabelMatchers>>,condition="true"} == 1)
-        unless on (namespace, pod) kube_pod_deletion_timestamp{<<.LabelMatchers>>}
+        and on (<<.GroupBy>>) (kube_pod_status_ready{<<.LabelMatchers>>,condition="true"} == 1)
+        unless on (<<.GroupBy>>) kube_pod_deletion_timestamp{<<.LabelMatchers>>}
