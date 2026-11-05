@@ -10,15 +10,15 @@
 - [x] Prometheus and kube-state-metrics deployed
 - [x] Prometheus Adapter (cpu_util_all, cpu_util_ready)
 - [x] Chaos Mesh deployed
-- [ ] k6 running in the cluster
+- [x] k6 running in the cluster
 - [x] HPA for C0
-- [ ] One manual C0 run with raw data exported
+- [x] One manual C0 run with raw data exported
 
 ## 6 Nov: Automation and pilot start
-- [ ] Run harness (reset, load, faults, export)
+- [x] Run harness (reset, load, faults, export)
 - [ ] Health-filtered metric check (M1)
 - [ ] Remediation-aware controller (M2)
-- [ ] Spurious-action classifier v1 and independent v2
+- [x] Spurious-action classifier v1 and independent v2
 - [ ] Pilot calibration values recorded in PILOT.md
 
 ## 7 Nov: Pilot completion

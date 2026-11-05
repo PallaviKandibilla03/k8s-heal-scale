@@ -66,8 +66,12 @@ FAULTS    ?= standard
 RATE      ?= 28
 BLOCK     ?= manual
 SEED      ?= 0
-RUN_ID    ?= $(shell echo $(CONDITION)-$(PROFILE)-$$(date +%m%d%H%M) | tr A-Z a-z)
-JOB       ?= harness-$(shell date +%m%d%H%M%S)
+ifndef RUN_ID
+RUN_ID := $(shell echo $(CONDITION)-$(PROFILE)-$$(date +%m%d%H%M) | tr A-Z a-z)
+endif
+ifndef JOB
+JOB := harness-$(shell date +%m%d%H%M%S)
+endif
 
 # Pack the committed repository into the ConfigMap the harness unpacks
 bundle:
