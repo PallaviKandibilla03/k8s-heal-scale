@@ -114,3 +114,18 @@ idle replicas. Effects of the selected replica on secondary outcomes (latency, r
 not yet been examined.
 
 **Metric implementation details (analysis/metrics.py).** p95 latency uses statistics.quantiles with the inclusive method (linear interpolation between closest ranks). SLO-violation duration counts fixed, consecutive one-minute windows from the start of the measured phase to the end of the cool-down. Pod lifetime for the cost model is taken from the 15 s kube_pod_container_resource_requests series.
+
+**Frontend fault observation.** Pod-kill on frontend in pilot-tune-b01-c4-t06 at 18:36:38,
+sampled every 2.6 s (data/raw/obs-fidelity-01/frontend.jsonl). Before the fault the replicas ran
+at 0.45/0.36/0.56 of request; the most loaded replica was removed. metrics-server and
+cpu_util_all agreed pod by pod throughout, within their sampling intervals (survivors 0.70 and
+0.60-0.63 vs 0.70 and 0.61; replacement 0.01-0.03 vs 0.00), so no fidelity gap was observed for
+existing pods. The replacement pod received almost no traffic for at least 150 s after the fault,
+while the two surviving replicas ran at or above the 0.60 target. The HPA's average, which
+includes the idle replacement, stayed at 0.27-0.43 and the desired replica count stayed at 3. A
+possible explanation is connection reuse: k6 keeps a small number of active keep-alive
+connections at this rate, connections broken by the fault are re-established to the surviving
+pods, and no new connections reach the replacement. Between frontend and its gRPC back ends this
+is a property of the application; between k6 and frontend it may be partly a property of the
+load generator, which raises a workload-realism question for discussion. These observations are
+preliminary (two sampled faults) and no design change has been made.
