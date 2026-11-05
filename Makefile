@@ -46,3 +46,5 @@ deploy:
 > kubectl create namespace boutique --dry-run=client -o yaml | kubectl apply -f -
 > kubectl apply -k deploy/online-boutique
 > kubectl -n boutique wait --for=condition=Available deployment --all --timeout=10m
+> kubectl create namespace load --dry-run=client -o yaml | kubectl apply -f -
+> kubectl -n load create configmap k6-scripts --from-file=load/common.js --from-file=load/sustained.js --from-file=load/ramp.js --from-file=load/burst.js --dry-run=client -o yaml | kubectl apply -f -

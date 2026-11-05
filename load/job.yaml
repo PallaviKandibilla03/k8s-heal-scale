@@ -1,0 +1,40 @@
+# k6 load generator, run inside the cluster on the tools node.
+# PROFILE selects sustained, ramp or burst; RATE is the base rate R (iterations per second);
+# RUN_ID is attached to every result. Per-request results are written to a compressed CSV,
+# and the pod stays up for one hour afterwards so the file can be copied out.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6
+  namespace: load
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        role: tools
+      tolerations:
+        - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+      containers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          command: ["sh", "-c"]
+          args:
+            - k6 run --tag run_id=$RUN_ID --out csv=/results/requests.csv.gz /scripts/$PROFILE.js;
+              echo "k6 exit code $?";
+              sleep 3600
+          env:
+            - {name: PROFILE, value: sustained}
+            - {name: RATE, value: "10"}
+            - {name: RUN_ID, value: manual-c0-01}
+          resources:
+            requests: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts}
+            - {name: results, mountPath: /results}
+      volumes:
+        - name: scripts
+          configMap: {name: k6-scripts}
+        - name: results
+          emptyDir: {}
