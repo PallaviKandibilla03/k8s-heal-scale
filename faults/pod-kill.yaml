@@ -1,0 +1,17 @@
+# One-shot pod-kill: Chaos Mesh deletes one randomly chosen pod of the target Deployment;
+# the ReplicaSet then creates a replacement. FAULT_NAME, TARGET and RUN_ID are filled in
+# by the harness for each fault.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: ${FAULT_NAME}
+  namespace: chaos-mesh
+  labels:
+    run-id: ${RUN_ID}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [boutique]
+    labelSelectors:
+      app: ${TARGET}
