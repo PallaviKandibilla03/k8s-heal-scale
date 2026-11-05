@@ -59,11 +59,11 @@ harness-iam:
 
 .PHONY: bundle run-one run-block
 
-# Harness run settings (RATE is the pilot value until R is frozen)
+# Harness run settings (RATE is read from config/frozen.yaml unless given)
 CONDITION ?= C0
 PROFILE   ?= sustained
 FAULTS    ?= standard
-RATE      ?= 28
+RATE      ?= $(shell awk '$$1=="rate:" {print $$2}' config/frozen.yaml)
 BLOCK     ?= manual
 SEED      ?= 0
 ifndef RUN_ID
@@ -86,7 +86,7 @@ run-one: bundle
 
 # Every run in a block file, e.g. make run-block BLOCKS=config/blocks/pilot.csv
 run-block: bundle
-> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)|' harness/job.yaml | kubectl apply -f -
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)$(if $(CONFIRMATORY), --confirmatory)|' harness/job.yaml | kubectl apply -f -
 > @echo "Block $(BLOCKS) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
 
 .PHONY: sync
@@ -97,11 +97,22 @@ sync:
 
 .PHONY: controller
 
+H ?= $(shell awk '$$1=="h_seconds:" {print $$2}' config/frozen.yaml)
+
 # Remediation-aware controller (C2, C3). H is the pilot-derived hold in seconds, e.g. make controller H=75
 controller:
-> @test -n "$(H)" || { echo "Set H from the pilot (p95 pod-kill to Ready + 60 s, max 300), e.g. make controller H=75"; exit 1; }
+> @echo "$(H)" | grep -qE '^[0-9]+$$' || { echo "H must be a whole number of seconds (set h_seconds in config/frozen.yaml, or H=...)"; exit 1; }
 > kubectl apply -f controller/rbac.yaml
 > kubectl -n controller create configmap remediation-controller-code --from-file=app.py=controller/app.py --dry-run=client -o yaml | kubectl apply -f -
 > sed 's|__H__|$(H)|' controller/deploy.yaml | kubectl apply -f -
 > kubectl -n controller rollout restart deploy/remediation-controller
 > kubectl -n controller rollout status deploy/remediation-controller --timeout=3m
+
+.PHONY: freeze
+
+# Record the SHA-256 and date of the committed frozen configuration (refuses while TBD values remain)
+freeze:
+> @! grep -n "TBD" config/frozen.yaml || { echo "config/frozen.yaml still has the TBD values listed above"; exit 1; }
+> @git diff --quiet HEAD -- config/frozen.yaml || { echo "Commit config/frozen.yaml first"; exit 1; }
+> printf '%s  config/frozen.yaml  frozen %s\n' "$$(sha256sum config/frozen.yaml | cut -d' ' -f1)" "$$(date -u +%FT%TZ)" > config/frozen.sha256
+> @cat config/frozen.sha256

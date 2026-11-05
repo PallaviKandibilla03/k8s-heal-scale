@@ -1,0 +1,43 @@
+# Frozen configuration for the confirmatory runs (Methodology 2.5). Every setting and
+# pilot-derived value is listed here; evidence for each pilot value is in docs/PILOT.md.
+# `make freeze` refuses while any TBD remains, then records the SHA-256 and date in
+# config/frozen.sha256; confirmatory runs check that hash before starting.
+
+frozen_on: TBD
+
+# Testbed and application (config/versions.lock has every component version)
+kubernetes_version: "1.35"
+online_boutique: v0.10.7
+cpu_requests: {frontend: 100m, productcatalogservice: 45m, currencyservice: 50m}   # pilot calibration rule
+
+# Load
+rate: 28                          # base rate R, iterations per second (pilot calibration)
+k6_connection_reuse: TBD          # workload connection model, pending supervisor decision
+profiles: {sustained: primary, ramp: secondary, burst: secondary}
+
+# HPA and metric pipeline
+hpa: {min_replicas: 3, max_replicas: 8, target_average_value: 600m, metric_rate_window: 1m, scrape_interval: 15s}
+max_replicas_empirical_check: TBD # scale-to-8 test without Pending pods
+
+# Faults
+fault_schedule_minutes: [2, 14, 26]
+fault_spacing_decision: TBD       # D_max not estimable in the noise pilot; justification open
+
+# Spurious-action definition (Methodology 2.2)
+t_r_seconds: 600
+demand_change: {lookback_seconds: 120, threshold: 0.10, min_seconds: 60}
+
+# Mitigations and tuned baseline
+h_seconds: TBD                    # p95 pod-kill to Ready over all pilot pod-kills + 60 s, max 300
+remediation: {poll_seconds: 1, lookback_seconds: 30, close_ready_seconds: 60, cap_seconds: 300}
+c4_winner: TBD                    # candidate t01-t08 selected by the frozen tuning rule
+
+# Outcomes and analysis
+slo_ms: 500                       # B-S p95 12.3 ms <= 250 ms
+margins: {recovery: "max(10% of C0 median, 15 s)", p95: "10% of C0 median", success_pp: -0.5, cost: "5% of C0 median"}
+validity: {dropped_iterations_max_fraction: 0.001, iterations_tolerance: 0.01, fault_lateness_s: 5}
+price_usd_per_hour: TBD           # m5.large on-demand eu-west-1, read on the freeze day
+price_read_on: TBD
+
+# Run orders (harness/make_blocks.py)
+seeds: {primary: TBD, secondary: TBD}

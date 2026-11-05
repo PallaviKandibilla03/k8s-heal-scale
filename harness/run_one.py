@@ -71,6 +71,10 @@ def frozen_status(confirmatory):
         if confirmatory:
             raise RuntimeError("confirmatory run requires config/frozen.yaml")
         return {"frozen": False}
+    if not os.path.exists(recorded):
+        if confirmatory:
+            raise RuntimeError("confirmatory run requires config/frozen.sha256 (make freeze)")
+        return {"frozen": False, "note": "frozen.yaml present but not yet frozen"}
     with open(frozen, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     with open(recorded) as f:
