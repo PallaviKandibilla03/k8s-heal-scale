@@ -1,0 +1,18 @@
+# Chaos Mesh: controller on the tools node (pod-kill via the Kubernetes API); daemon on the
+# application nodes (container-kill needs node-level access). EKS nodes run containerd.
+controllerManager:
+  replicaCount: 1
+  nodeSelector:
+    role: tools
+  tolerations:
+    - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+
+dashboard:
+  create: false
+
+dnsServer:
+  create: false
