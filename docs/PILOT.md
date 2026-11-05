@@ -129,3 +129,12 @@ pods, and no new connections reach the replacement. Between frontend and its gRP
 is a property of the application; between k6 and frontend it may be partly a property of the
 load generator, which raises a workload-realism question for discussion. These observations are
 preliminary (two sampled faults) and no design change has been made.
+
+**Run validity criterion for dropped iterations.** pilot-tune-b01-c4-t02 had 4 dropped iterations
+of 75,599 scheduled (0.005%), when k6 allocated 4 virtual users beyond the 50 pre-allocated
+during a short latency spike (max 2.31 s); 75,595 iterations completed and no request failed.
+Because iterations are dropped when responses slow down, a zero-tolerance rule would tend to
+exclude runs with worse latency, i.e. partly on an outcome. The load generator is therefore
+judged failed only if dropped iterations exceed 0.1% of the scheduled iterations (about 76 in a
+45-minute run at R = 28), alongside the existing 1% tolerance on completed iterations. Fixed on
+2026-11-05, before any confirmatory run (analysis/validity.py).
