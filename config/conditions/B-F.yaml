@@ -1,0 +1,4 @@
+# Condition B-F: fault-only baseline, no HPA, 3 fixed replicas
+faults: yes
+hpa: none
+remediation_aware: no

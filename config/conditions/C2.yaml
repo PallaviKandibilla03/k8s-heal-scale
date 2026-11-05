@@ -1,0 +1,4 @@
+# Condition C2: remediation-aware scaling stabilisation
+faults: yes
+hpa: deploy/hpa/hpa-all.yaml
+remediation_aware: yes

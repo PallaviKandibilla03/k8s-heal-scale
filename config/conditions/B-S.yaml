@@ -1,0 +1,4 @@
+# Condition B-S: scaling-only baseline, no faults
+faults: no
+hpa: deploy/hpa/hpa-all.yaml
+remediation_aware: no

@@ -1,0 +1,4 @@
+# Condition C0: uncoordinated self-healing and autoscaling
+faults: yes
+hpa: deploy/hpa/hpa-all.yaml
+remediation_aware: no

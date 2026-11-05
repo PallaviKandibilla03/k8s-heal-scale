@@ -1,0 +1,4 @@
+# Condition C1: health-filtered metric aggregation
+faults: yes
+hpa: deploy/hpa/hpa-ready.yaml
+remediation_aware: no

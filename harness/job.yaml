@@ -1,0 +1,61 @@
+# Run harness Job on the tools node. The Makefile fills in __NAME__, __SCRIPT__, __ARGS__ and
+# __BUCKET__. k6 is copied from its official image, kubectl is downloaded at the pinned
+# version and checked against its published SHA-256, and the committed repository is
+# unpacked from the harness-bundle ConfigMap (make bundle). Records are uploaded to S3.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __NAME__
+  namespace: harness
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: harness
+      restartPolicy: Never
+      nodeSelector:
+        role: tools
+      tolerations:
+        - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+      initContainers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          command: ["sh", "-c", "cp /usr/bin/k6 /tools/k6"]
+          volumeMounts:
+            - {name: tools, mountPath: /tools}
+      containers:
+        - name: harness
+          image: amazon/aws-cli:2.39.4
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              KV=v1.35.10
+              curl -sSLo /tools/kubectl https://dl.k8s.io/release/$KV/bin/linux/amd64/kubectl
+              echo "$(curl -sSL https://dl.k8s.io/release/$KV/bin/linux/amd64/kubectl.sha256)  /tools/kubectl" | sha256sum -c -
+              chmod +x /tools/kubectl
+              python3 -c "import tarfile; tarfile.open('/bundle/repo.tar.gz').extractall('/repo')"
+              exec python3 /repo/harness/__SCRIPT__ __ARGS__ --bucket __BUCKET__
+          env:
+            - {name: AWS_DEFAULT_REGION, value: eu-west-1}
+            - {name: REPO_DIR, value: /repo}
+            - {name: TOOLS_DIR, value: /tools}
+            - name: REPO_COMMIT
+              valueFrom:
+                configMapKeyRef: {name: harness-bundle, key: commit}
+          resources:
+            requests: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: tools, mountPath: /tools}
+            - {name: bundle, mountPath: /bundle}
+            - {name: repo, mountPath: /repo}
+            - {name: work, mountPath: /work}
+      volumes:
+        - name: tools
+          emptyDir: {}
+        - name: bundle
+          configMap: {name: harness-bundle}
+        - name: repo
+          emptyDir: {}
+        - name: work
+          emptyDir: {}

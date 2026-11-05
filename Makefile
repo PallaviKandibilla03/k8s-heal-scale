@@ -48,3 +48,39 @@ deploy:
 > kubectl -n boutique wait --for=condition=Available deployment --all --timeout=10m
 > kubectl create namespace load --dry-run=client -o yaml | kubectl apply -f -
 > kubectl -n load create configmap k6-scripts --from-file=load/common.js --from-file=load/sustained.js --from-file=load/ramp.js --from-file=load/burst.js --dry-run=client -o yaml | kubectl apply -f -
+
+.PHONY: harness-iam
+
+# IAM policy (S3 run-data bucket only) and the harness ServiceAccount linked to it
+harness-iam:
+> aws iam get-policy --policy-arn arn:aws:iam::$(ACCOUNT_ID):policy/k8s-heal-scale-harness-s3 > /dev/null 2>&1 || aws iam create-policy --policy-name k8s-heal-scale-harness-s3 --policy-document file://infra/harness-s3-policy.json > /dev/null
+> kubectl create namespace harness --dry-run=client -o yaml | kubectl apply -f -
+> eksctl create iamserviceaccount --cluster $(CLUSTER) --region $(REGION) --namespace harness --name harness --attach-policy-arn arn:aws:iam::$(ACCOUNT_ID):policy/k8s-heal-scale-harness-s3 --approve --override-existing-serviceaccounts
+
+.PHONY: bundle run-one run-block
+
+# Harness run settings (RATE is the pilot value until R is frozen)
+CONDITION ?= C0
+PROFILE   ?= sustained
+FAULTS    ?= standard
+RATE      ?= 28
+BLOCK     ?= manual
+SEED      ?= 0
+RUN_ID    ?= $(shell echo $(CONDITION)-$(PROFILE)-$$(date +%m%d%H%M) | tr A-Z a-z)
+JOB       ?= harness-$(shell date +%m%d%H%M%S)
+
+# Pack the committed repository into the ConfigMap the harness unpacks
+bundle:
+> @git diff --quiet HEAD || { echo "Commit your changes first: the harness only runs committed code"; exit 1; }
+> git archive --format=tar.gz -o /tmp/k8s-heal-scale-repo.tar.gz HEAD
+> kubectl -n harness create configmap harness-bundle --from-file=repo.tar.gz=/tmp/k8s-heal-scale-repo.tar.gz --from-literal=commit=$$(git rev-parse HEAD) --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+
+# One run in the cluster, e.g. make run-one CONDITION=C0 PROFILE=sustained
+run-one: bundle
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_one.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--run-id $(RUN_ID) --block $(BLOCK) --seed $(SEED) --condition $(CONDITION) --profile $(PROFILE) --rate $(RATE) --fault-schedule $(FAULTS)|' harness/job.yaml | kubectl apply -f -
+> @echo "Run $(RUN_ID) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
+
+# Every run in a block file, e.g. make run-block BLOCKS=config/blocks/pilot.csv
+run-block: bundle
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)|' harness/job.yaml | kubectl apply -f -
+> @echo "Block $(BLOCKS) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"

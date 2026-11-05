@@ -1,0 +1,4 @@
+# Condition C3: health filter and remediation-aware stabilisation
+faults: yes
+hpa: deploy/hpa/hpa-ready.yaml
+remediation_aware: yes

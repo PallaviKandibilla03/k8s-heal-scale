@@ -1,0 +1,4 @@
+# Condition C4: tuned native HPA (file set when C4 tuning is frozen)
+faults: yes
+hpa: deploy/hpa/hpa-c4.yaml
+remediation_aware: no
