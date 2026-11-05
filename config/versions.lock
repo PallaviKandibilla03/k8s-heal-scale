@@ -30,4 +30,4 @@ components:
   kube_prometheus_stack: 92.18.0 (Prometheus Operator v0.94.2)
   prometheus_adapter: 5.4.0 (adapter v0.12.0)
   chaos_mesh: 2.8.7
-  k6: TBD
+  k6: v2.3.0
