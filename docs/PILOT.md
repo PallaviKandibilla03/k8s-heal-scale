@@ -20,7 +20,7 @@ rule in the Methodology and frozen before the first confirmatory run.
 | D_max | <= 90 s keeps 12-min fault spacing | Not estimable: no fault-related scaling action after 9 faults (3 C0 noise runs). Fault-spacing justification open | analysis/pilot_timing.py; raw HPA records |
 | SLO threshold | 500 ms if B-S p95 <= 250 ms, else 2 x p95 | 500 ms: B-S p95 12.3 ms, 0 failed of 111,410 requests | pilot-cal-bs-01 k6 summary |
 | Unfiltered metric vs metrics-server | Same HPA recommendation at steady load | Same: both give 3 replicas for frontend (metrics-server 0.453, cpu_util_all 0.425-0.453; three readings 20 s apart) | pilot-cal-bs-01 at steady B-S load, 11:51-11:52 |
-| Run-to-run variation | B-S and C0, 3 runs each | TBD | |
+| Run-to-run variation | B-S and C0, 3 runs each | Primary outcome 0 in all 6 runs (no variance). Secondary, 3 C0 runs: recovery 10.3-10.7 s, p95 12.2-12.5 ms, success 99.97-100%, cost per 1,000 equal within 0.1%. Spreads are far inside the margins (15 s, about 1.2 ms, 0.5 pp, 5%), so ten pairs can resolve them | analysis/metrics.py on pilot-noise-* |
 
 ## Verification items
 
@@ -49,7 +49,7 @@ Winner: TBD
 
 | Item | Value | Evidence |
 |---|---|---|
-| m5.large on-demand price (eu-west-1) and date | TBD | |
+| m5.large on-demand price (eu-west-1) and date | US$0.107 per hour, read 2026-11-05 (provisional; re-read on freeze day) | AWS Price List API get-products: m5.large, eu-west-1, Linux, shared tenancy, on-demand |
 | Measured cost per run | TBD | |
 | Re-projected total | TBD | |
 
@@ -112,3 +112,5 @@ pod-kill removed the most loaded currencyservice replica (94% of the load) and t
 made no scaling change, so the absence of scaling is not explained solely by faults hitting
 idle replicas. Effects of the selected replica on secondary outcomes (latency, recovery) have
 not yet been examined.
+
+**Metric implementation details (analysis/metrics.py).** p95 latency uses statistics.quantiles with the inclusive method (linear interpolation between closest ranks). SLO-violation duration counts fixed, consecutive one-minute windows from the start of the measured phase to the end of the cool-down. Pod lifetime for the cost model is taken from the 15 s kube_pod_container_resource_requests series.
