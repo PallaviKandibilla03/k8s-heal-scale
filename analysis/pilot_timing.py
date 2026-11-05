@@ -6,13 +6,15 @@ For every fault of a run, prints:
   first_action        fault -> first change in the faulted Deployment's HPA desired replicas (D_max)
   replacement_metric  fault -> first cpu_util_all sample of a pod created after the fault
                       (pod start-up plus metric delay; must not exceed 300 s for T_r = 600 s)
-Values are None when the event did not occur within T_r = 600 s.
+Values are None when the event did not occur within T_r = 600 s. If a fault's effect is
+confirmed but the Ready count never drops in the 2 s timeline, recovery is 0 s.
 Usage: python3 analysis/pilot_timing.py data/raw/<run_id>/a<attempt> [...]
 """
 import json
 import os
 import sys
 
+from pilot_pods import faulted_pod
 from run_data import series
 
 T_R = 600
@@ -44,6 +46,8 @@ def fault_timings(run_dir, fault, timeline, util_first_seen):
         elif dropped:
             recovery = r["t"] - t0
             break
+    if recovery is None and not dropped and faulted_pod(fault, timeline)[0] is not None:
+        recovery = 0.0  # effect confirmed but no drop in Ready pods at the 2 s timeline resolution
 
     first_action = None
     for r in after:

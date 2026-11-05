@@ -138,3 +138,11 @@ exclude runs with worse latency, i.e. partly on an outcome. The load generator i
 judged failed only if dropped iterations exceed 0.1% of the scheduled iterations (about 76 in a
 45-minute run at R = 28), alongside the existing 1% tolerance on completed iterations. Fixed on
 2026-11-05, before any confirmatory run (analysis/validity.py).
+
+**Recovery time below the timeline resolution.** In pilot-tune-b01-c4-t02 the container-kill on
+productcatalogservice restarted the container (restart count 0 to 1 within 2.4 s) but the pod
+was Ready in every 2-second timeline record, so no drop in Ready pods was observed. Rule fixed on
+2026-11-05, before any confirmatory run: when a fault's effect is confirmed (pod removed or
+restart observed) but the Ready count never drops in the 2-second timeline, pod recovery time is
+recorded as 0 s (below the timeline resolution) rather than excluded, and the number of such
+faults is reported. Excluding these faults would bias the per-run mean recovery time upward.
