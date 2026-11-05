@@ -27,7 +27,7 @@ application:
   online_boutique: v0.10.7 (release/kubernetes-manifests.yaml, sha256 ae3c20181c051048e6a5cae51fa530681affa4043ba60ae95d4f39e1262f2744)
 
 components:
-  kube_prometheus_stack: TBD
+  kube_prometheus_stack: 92.18.0 (Prometheus Operator v0.94.2)
   prometheus_adapter: TBD
   chaos_mesh: TBD
   k6: TBD

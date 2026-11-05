@@ -1,0 +1,52 @@
+# kube-prometheus-stack: Prometheus, Prometheus Operator and kube-state-metrics on the
+# tools node, 15 s scrape interval. Components the experiment does not use are disabled.
+defaultRules:
+  create: false
+alertmanager:
+  enabled: false
+grafana:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheusOperator:
+  nodeSelector:
+    role: tools
+  tolerations:
+    - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+  admissionWebhooks:
+    patch:
+      nodeSelector:
+        role: tools
+      tolerations:
+        - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+
+kube-state-metrics:
+  nodeSelector:
+    role: tools
+  tolerations:
+    - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 2d
+    retentionSize: 8GB
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 300m, memory: 1Gi}
+      limits: {memory: 3Gi}
+    nodeSelector:
+      role: tools
+    tolerations:
+      - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
