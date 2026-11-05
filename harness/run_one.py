@@ -125,6 +125,33 @@ def inject_faults(schedule, t0, run_id, out_dir, stop):
             f.write(json.dumps(record) + "\n")
 
 
+def record_timeline(out_dir, stop, interval=2):
+    """Every 2 s, record autoscaled pods (phase, Ready, deleting, restarts) and HPA replicas."""
+    path = os.path.join(out_dir, "kubernetes", "timeline.jsonl")
+    selector = "app in (" + ",".join(AUTOSCALED) + ")"
+    while not stop.wait(interval):
+        try:
+            t = time.time()
+            pods = json.loads(kubectl("-n", NS, "get", "pods", "-l", selector, "-o", "json"))["items"]
+            hpas = json.loads(kubectl("-n", NS, "get", "hpa", "-o", "json"))["items"]
+        except (RuntimeError, ValueError):
+            continue
+        record = {"t": t,
+                  "pods": [{"name": q["metadata"]["name"], "app": q["metadata"]["labels"].get("app"),
+                            "phase": q["status"].get("phase"),
+                            "ready": any(c["type"] == "Ready" and c["status"] == "True"
+                                         for c in q["status"].get("conditions", [])),
+                            "deleting": "deletionTimestamp" in q["metadata"],
+                            "restarts": sum(c.get("restartCount", 0)
+                                            for c in q["status"].get("containerStatuses", []))}
+                           for q in pods],
+                  "hpa": {h["metadata"]["name"]: {"desired": h["status"].get("desiredReplicas"),
+                                                  "current": h["status"].get("currentReplicas")}
+                          for h in hpas}}
+        with open(path, "a") as f:
+            f.write(json.dumps(record) + "\n")
+
+
 def save(out_dir, name, text):
     with open(os.path.join(out_dir, name), "w") as f:
         f.write(text)
@@ -194,10 +221,14 @@ def main():
             faults = threading.Thread(target=inject_faults, daemon=True,
                                       args=(manifest["faults"], t0, a.run_id, out_dir, stop))
             faults.start()
+            os.makedirs(os.path.join(out_dir, "kubernetes"), exist_ok=True)
+            timeline = threading.Thread(target=record_timeline, daemon=True, args=(out_dir, stop))
+            timeline.start()
             manifest["k6_exit_code"] = proc.wait()
             t_end = time.time()
             stop.set()
             faults.join()
+            timeline.join()
         manifest.update({"k6_start": t0, "measured_start": t0 + WARMUP_SECONDS,
                          "measured_end": t0 + WARMUP_SECONDS + MEASURED_SECONDS, "k6_end": t_end})
 
