@@ -88,3 +88,9 @@ run-one: bundle
 run-block: bundle
 > sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)|' harness/job.yaml | kubectl apply -f -
 > @echo "Block $(BLOCKS) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
+
+.PHONY: sync
+
+# Download all run records from S3 into data/raw/ (raw data is never edited)
+sync:
+> aws s3 sync --only-show-errors s3://$(BUCKET)/raw/ data/raw/
