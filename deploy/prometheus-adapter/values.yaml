@@ -1,0 +1,46 @@
+# Prometheus Adapter: serves two per-pod metrics on the custom metrics API for the HPA.
+#   cpu_util_all   = CPU usage rate / CPU request, every pod reporting CPU (B-S, C0, C2, C4)
+#   cpu_util_ready = same, only pods that are Ready and have no deletion timestamp (C1, C3)
+# Both use the same usage and request series; cpu_util_ready only adds the health filter.
+prometheus:
+  url: http://mon-kube-prometheus-stack-prometheus.monitoring.svc
+  port: 9090
+
+replicas: 1
+nodeSelector:
+  role: tools
+tolerations:
+  - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+
+rules:
+  default: false
+  custom:
+    - seriesQuery: 'container_cpu_usage_seconds_total{namespace="boutique",pod!="",container!="",container!="POD"}'
+      resources:
+        overrides:
+          namespace: {resource: namespace}
+          pod: {resource: pod}
+      name:
+        matches: "^container_cpu_usage_seconds_total$"
+        as: "cpu_util_all"
+      metricsQuery: |
+        sum by (<<.GroupBy>>) (rate(<<.Series>>{<<.LabelMatchers>>,container!="",container!="POD"}[1m]))
+        /
+        sum by (<<.GroupBy>>) (kube_pod_container_resource_requests{<<.LabelMatchers>>,resource="cpu"})
+
+    - seriesQuery: 'container_cpu_usage_seconds_total{namespace="boutique",pod!="",container!="",container!="POD"}'
+      resources:
+        overrides:
+          namespace: {resource: namespace}
+          pod: {resource: pod}
+      name:
+        matches: "^container_cpu_usage_seconds_total$"
+        as: "cpu_util_ready"
+      metricsQuery: |
+        (
+          sum by (<<.GroupBy>>) (rate(<<.Series>>{<<.LabelMatchers>>,container!="",container!="POD"}[1m]))
+          /
+          sum by (<<.GroupBy>>) (kube_pod_container_resource_requests{<<.LabelMatchers>>,resource="cpu"})
+        )
+        and on (namespace, pod) (kube_pod_status_ready{<<.LabelMatchers>>,condition="true"} == 1)
+        unless on (namespace, pod) kube_pod_deletion_timestamp{<<.LabelMatchers>>}

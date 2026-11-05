@@ -28,6 +28,6 @@ application:
 
 components:
   kube_prometheus_stack: 92.18.0 (Prometheus Operator v0.94.2)
-  prometheus_adapter: TBD
+  prometheus_adapter: 5.4.0 (adapter v0.12.0)
   chaos_mesh: TBD
   k6: TBD
