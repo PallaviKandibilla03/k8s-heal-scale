@@ -14,11 +14,11 @@ rule in the Methodology and frozen before the first confirmatory run.
 | maxReplicas | 8 fits with no Pending pods, else lower | 8 fits by request calculation: 15 extra pods need 975m CPU and 960Mi; app nodes have 3385m CPU and 19398Mi free (745/845/815m of 1930m requested per node). Empirical scale-out test pending | node and pod requests during pilot-cal-bs-01 |
 | Adapter units | 600m = 0.60 utilisation | Confirmed: HPA reports cpu_util_all in milli-units (frontend 454m/600m at 0.45 utilisation) | manual-c0-01, kubectl get hpa at 10:29 |
 | Reset duration | Within the 5-min reset phase | 181 s until all pods Ready; the harness pads the reset to 300 s | manual-c0-01 |
-| Pod-kill to Ready (p95) | Measured | TBD | |
+| Pod-kill to Ready (p95) | Measured | Provisional: 13.4-14.6 s over 6 pod-kills (3 C0 noise runs); p95 set from all pilot pod-kills | analysis/pilot_timing.py on pilot-noise-*-c0 |
 | H | p95 pod-kill to Ready + 60 s, max 300 s | TBD | |
-| T_r | 600 s unless start-up + metric delay > 300 s | TBD | |
-| D_max | <= 90 s keeps 12-min fault spacing | TBD | |
-| SLO threshold | 500 ms if B-S p95 <= 250 ms, else 2 x p95 | TBD | |
+| T_r | 600 s unless start-up + metric delay > 300 s | 600 s retained: replacement pod's first cpu_util_all sample 14.8-29.8 s after the fault | analysis/pilot_timing.py on pilot-noise-*-c0 |
+| D_max | <= 90 s keeps 12-min fault spacing | Not estimable: no fault-related scaling action after 9 faults (3 C0 noise runs). Fault-spacing justification open | analysis/pilot_timing.py; raw HPA records |
+| SLO threshold | 500 ms if B-S p95 <= 250 ms, else 2 x p95 | 500 ms: B-S p95 12.3 ms, 0 failed of 111,410 requests | pilot-cal-bs-01 k6 summary |
 | Unfiltered metric vs metrics-server | Same HPA recommendation at steady load | Same: both give 3 replicas for frontend (metrics-server 0.453, cpu_util_all 0.425-0.453; three readings 20 s apart) | pilot-cal-bs-01 at steady B-S load, 11:51-11:52 |
 | Run-to-run variation | B-S and C0, 3 runs each | TBD | |
 
@@ -52,3 +52,49 @@ Winner: TBD
 | m5.large on-demand price (eu-west-1) and date | TBD | |
 | Measured cost per run | TBD | |
 | Re-projected total | TBD | |
+
+## Preliminary noise-pilot findings (2026-11-05)
+
+These are preliminary pilot observations, not confirmatory findings. No confirmatory design
+change has been made on the basis of them.
+
+**Classifier agreement.** The independent v1 and v2 spurious-action classifiers agreed across
+all six noise-pilot runs (zero disagreements). Neither B-S nor C0 produced a spurious scaling
+action in the measured phase. No retries were required.
+
+**Recovery and metric availability.** Across the nine fault events in the three C0 runs,
+pod-kill recovery ranged from 13.4 to 14.6 s and container-kill recovery from 3.4 to 3.6 s.
+The replacement pod's first cpu_util_all sample appeared 14.8-29.8 s after the fault. No HPA
+scaling action followed any fault, so the fault-to-scaling-action delay cannot be estimated
+from these observations.
+
+**CPU utilisation and HPA behaviour.** Mean CPU utilisation over the measured phase stayed
+below the HPA target in all six runs (66-78% of target per Deployment). In every noise run the
+HPA desired replica count remained at three for all three Deployments after k6 started,
+confirmed in three independent records: the Prometheus series, the 2-second harness timeline,
+and the absence of SuccessfulRescale events. The current pilot conditions did not produce
+measurable interference between pod recovery and HPA scaling.
+
+**Metric-path comparison.** One sampled fault window (pod-kill on currencyservice in
+pilot-tune-b01-c4-t02, 18:10:04, sampled about every 7 s; data/raw/obs-fidelity-01) showed
+closely similar per-pod readings from metrics-server and cpu_util_all for existing pods
+(busy pod 1.32 vs 1.26-1.29 of request). The newly started pod showed a higher metrics-server
+reading than the one-minute rate-derived metric during start-up (0.78 vs 0.23), a possible
+difference in start-up-period metric behaviour that requires further examination. The HPA's
+computed average remained below the scale-up tolerance (0.65 against 0.66). Missing or
+not-yet-ready pod metrics may also influence the HPA recommendation; the samples do not
+establish which factor was decisive.
+
+**Uneven request distribution.** In that window, currencyservice replicas carried very
+different loads: before the fault, one pod used about 1.20 times its CPU request and the other
+two about 0.06 and 0.02. The fault removed a low-utilisation replica. In the calibration run
+(pilot-cal-bs-01) the currencyservice request split was even (7853/7349/7356 conversions), so
+the distribution appears to differ between runs. Persistent gRPC connections are a possible
+explanation; the connection-to-pod mapping has not been independently verified. This raises a
+potential threat to validity: the effect of a pod failure may depend on the workload of the
+selected replica, contrary to the assumption in Methodology 2.3 that the choice of replica does
+not affect the outcome. Fault selection and per-pod workload distribution require further
+investigation.
+
+**Status.** The pilot continues (C4 tuning runs). Next: frontend pod-kill observation, per-pod
+load of the faulted replica in every pilot fault, and the gRPC connection distribution.
