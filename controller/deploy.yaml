@@ -1,0 +1,39 @@
+# Remediation-aware controller on the tools node. The official Python image installs the pinned
+# Kubernetes client at start; the code comes from the remediation-controller-code ConfigMap
+# (make controller). __H__ is replaced by the pilot-derived H in seconds.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remediation-controller
+  namespace: controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: remediation-controller}
+  template:
+    metadata:
+      labels: {app: remediation-controller}
+    spec:
+      serviceAccountName: remediation-controller
+      nodeSelector:
+        role: tools
+      tolerations:
+        - {key: dedicated, operator: Equal, value: tools, effect: NoSchedule}
+      containers:
+        - name: controller
+          image: python:3.13-slim
+          command: ["sh", "-c", "pip install --no-cache-dir --quiet --root-user-action=ignore kubernetes==37.0.1 && exec python -u /app/app.py"]
+          env:
+            - {name: H_SECONDS, value: "__H__"}
+            - {name: NAMESPACE, value: boutique}
+            - {name: POLL_SECONDS, value: "1"}
+            - {name: LOOKBACK_SECONDS, value: "30"}
+            - {name: CLOSE_READY_SECONDS, value: "60"}
+            - {name: CAP_SECONDS, value: "300"}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+          volumeMounts:
+            - {name: app, mountPath: /app}
+      volumes:
+        - name: app
+          configMap: {name: remediation-controller-code}

@@ -94,3 +94,14 @@ run-block: bundle
 # Download all run records from S3 into data/raw/ (raw data is never edited)
 sync:
 > aws s3 sync --only-show-errors s3://$(BUCKET)/raw/ data/raw/
+
+.PHONY: controller
+
+# Remediation-aware controller (C2, C3). H is the pilot-derived hold in seconds, e.g. make controller H=75
+controller:
+> @test -n "$(H)" || { echo "Set H from the pilot (p95 pod-kill to Ready + 60 s, max 300), e.g. make controller H=75"; exit 1; }
+> kubectl apply -f controller/rbac.yaml
+> kubectl -n controller create configmap remediation-controller-code --from-file=app.py=controller/app.py --dry-run=client -o yaml | kubectl apply -f -
+> sed 's|__H__|$(H)|' controller/deploy.yaml | kubectl apply -f -
+> kubectl -n controller rollout restart deploy/remediation-controller
+> kubectl -n controller rollout status deploy/remediation-controller --timeout=3m

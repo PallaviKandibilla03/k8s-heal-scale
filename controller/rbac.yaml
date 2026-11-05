@@ -1,0 +1,40 @@
+# Namespace, ServiceAccount and permissions for the remediation-aware controller: read pods and
+# Deployments, read and patch HPAs. It has no permission to change Deployments or replica counts.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: controller
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: remediation-controller
+  namespace: controller
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: remediation-controller
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: remediation-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: remediation-controller
+subjects:
+  - kind: ServiceAccount
+    name: remediation-controller
+    namespace: controller

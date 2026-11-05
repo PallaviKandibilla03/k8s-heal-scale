@@ -157,7 +157,7 @@ def save(out_dir, name, text):
         f.write(text)
 
 
-def export_records(out_dir, run_id, start, end):
+def export_records(out_dir, run_id, start, end, since):
     subprocess.run([sys.executable, os.path.join(REPO, "harness", "export.py"), "--prom-url", PROM_URL,
                     "--start", str(int(start)), "--end", str(int(end)), "--out-dir", out_dir], check=True)
     k8s = os.path.join(out_dir, "kubernetes")
@@ -167,6 +167,10 @@ def export_records(out_dir, run_id, start, end):
     save(k8s, "pods.json", kubectl("-n", NS, "get", "pods", "-o", "json"))
     save(k8s, "deployments.json", kubectl("-n", NS, "get", "deployments", "-o", "json"))
     save(k8s, "podchaos.json", kubectl("-n", "chaos-mesh", "get", "podchaos", "-l", f"run-id={run_id}", "-o", "json"))
+    since_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))
+    result = subprocess.run([KUBECTL, "-n", "controller", "logs", "deploy/remediation-controller",
+                             f"--since-time={since_iso}"], text=True, capture_output=True)
+    save(k8s, "controller.log", result.stdout if result.returncode == 0 else f"unavailable: {result.stderr}")
 
 
 def upload(out_dir, bucket, prefix):
@@ -234,7 +238,7 @@ def main():
 
         log(f"{a.run_id}: export")
         time.sleep(30)
-        export_records(out_dir, a.run_id, t0 - 60, t_end + 30)
+        export_records(out_dir, a.run_id, t0 - 60, t_end + 30, manifest["reset_start"])
     except Exception:
         error = traceback.format_exc()
         save(out_dir, "error.json", json.dumps({"error": error}, indent=2))
