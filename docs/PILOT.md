@@ -98,3 +98,17 @@ investigation.
 
 **Status.** The pilot continues (C4 tuning runs). Next: frontend pod-kill observation, per-pod
 load of the faulted replica in every pilot fault, and the gRPC connection distribution.
+
+**Per-replica load at each fault (investigation A).** For the 12 faults in the three C0 noise
+runs and pilot-tune-b01-c4-t02 (analysis/pilot_pods.py; mean cpu_util_all over the 60 s before
+each fault): frontend replicas were moderately uneven (e.g. 0.54/0.48/0.30 of request);
+productcatalogservice typically had two busy replicas and one light one (e.g. 0.60/0.51/0.00);
+currencyservice load was concentrated on one replica in 3 of 4 runs (e.g. 1.08/0.06/0.01). The
+uneven distribution is therefore repeatable and service-specific, which is consistent with, but
+does not prove, connection-level balancing of gRPC traffic. The share of the Deployment's load
+on the faulted replica varied widely (currencyservice: 1%, 5%, 49%, 94%), so the assumption that
+the choice of replica does not affect the outcome is not supported. In pilot-noise-b02-c0 the
+pod-kill removed the most loaded currencyservice replica (94% of the load) and the HPA still
+made no scaling change, so the absence of scaling is not explained solely by faults hitting
+idle replicas. Effects of the selected replica on secondary outcomes (latency, recovery) have
+not yet been examined.
