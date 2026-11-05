@@ -1,0 +1,4 @@
+# C4 tuning candidate t03 (pilot only)
+faults: yes
+hpa: deploy/hpa/c4/t03.yaml
+remediation_aware: no

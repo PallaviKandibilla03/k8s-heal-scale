@@ -1,0 +1,70 @@
+# C4 tuning candidate t02: scale-up stabilisation 0 s, scale-up policy at most 1 pod per 60 s, scale-down stabilisation 300 s.
+# Otherwise identical to deploy/hpa/hpa-all.yaml (cpu_util_all, target 600m).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: frontend}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 60}
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: productcatalogservice
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: productcatalogservice}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 60}
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: currencyservice
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: currencyservice}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 60}
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}
