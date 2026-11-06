@@ -40,6 +40,7 @@ spec:
             - {name: AWS_DEFAULT_REGION, value: eu-west-1}
             - {name: REPO_DIR, value: /repo}
             - {name: TOOLS_DIR, value: /tools}
+            - {name: NEW_CONNECTION_PER_ITERATION, value: "__NEWCONN__"}
             - name: REPO_COMMIT
               valueFrom:
                 configMapKeyRef: {name: harness-bundle, key: commit}

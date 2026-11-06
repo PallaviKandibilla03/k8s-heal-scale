@@ -65,6 +65,7 @@ PROFILE   ?= sustained
 FAULTS    ?= standard
 RATE      ?= $(shell awk '$$1=="rate:" {print $$2}' config/frozen.yaml)
 BLOCK     ?= manual
+NEWCONN   ?= false
 SEED      ?= 0
 ifndef RUN_ID
 RUN_ID := $(shell echo $(CONDITION)-$(PROFILE)-$$(date +%m%d%H%M) | tr A-Z a-z)
@@ -81,12 +82,12 @@ bundle:
 
 # One run in the cluster, e.g. make run-one CONDITION=C0 PROFILE=sustained
 run-one: bundle
-> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_one.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--run-id $(RUN_ID) --block $(BLOCK) --seed $(SEED) --condition $(CONDITION) --profile $(PROFILE) --rate $(RATE) --fault-schedule $(FAULTS)|' harness/job.yaml | kubectl apply -f -
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_one.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__ARGS__|--run-id $(RUN_ID) --block $(BLOCK) --seed $(SEED) --condition $(CONDITION) --profile $(PROFILE) --rate $(RATE) --fault-schedule $(FAULTS)|' harness/job.yaml | kubectl apply -f -
 > @echo "Run $(RUN_ID) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
 
 # Every run in a block file, e.g. make run-block BLOCKS=config/blocks/pilot.csv
 run-block: bundle
-> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)$(if $(CONFIRMATORY), --confirmatory)|' harness/job.yaml | kubectl apply -f -
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)$(if $(CONFIRMATORY), --confirmatory)|' harness/job.yaml | kubectl apply -f -
 > @echo "Block $(BLOCKS) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
 
 .PHONY: sync

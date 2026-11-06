@@ -11,6 +11,13 @@ export const RATE = Number(__ENV.RATE || 10); // base rate R, iterations per sec
 // Scheduled rate as iterations per minute for a multiple of R (whole numbers for k6)
 export const perMinute = (factor) => Math.round(RATE * 60 * factor);
 
+// Connection model: by default each k6 virtual user keeps its keep-alive connections across
+// iterations. With NEW_CONNECTION_PER_ITERATION=true each iteration opens new connections, as a
+// new shopper would (cookies are already reset per iteration).
+export const connectionOptions = {
+  noVUConnectionReuse: __ENV.NEW_CONNECTION_PER_ITERATION === 'true',
+};
+
 const PRODUCTS = ['0PUK6V6EV0', '1YMWWN1N4O', '2ZYFJ3GM2N', '66VCHSJNUP', '6E92ZMYYFZ',
   '9SIQT8TOJO', 'L9ECAV7KIM', 'LS4PSXUNUM', 'OLJCESPC7Z'];
 const CURRENCIES = ['EUR', 'USD', 'JPY', 'CAD', 'GBP', 'TRY'];

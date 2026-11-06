@@ -1,11 +1,12 @@
 // Burst profile: R throughout, with three 3-minute bursts at 2R starting at minutes 7, 15
 // and 21 of the measured phase (minutes 12, 20 and 26 of the test, after 5 min warm-up).
 // Each rate change takes 1 s; cool-down at R (10 min).
-import { action as runAction, perMinute } from './common.js';
+import { action as runAction, perMinute, connectionOptions } from './common.js';
 
 export const action = runAction;
 
 export const options = {
+  ...connectionOptions,
   discardResponseBodies: true,
   scenarios: {
     load: {

@@ -1,10 +1,11 @@
 // Ramp-up profile: warm-up at 0.5R (5 min); measured phase rises linearly from 0.5R to R
 // over 10 min, then holds R (20 min); cool-down at R (10 min).
-import { action as runAction, perMinute } from './common.js';
+import { action as runAction, perMinute, connectionOptions } from './common.js';
 
 export const action = runAction;
 
 export const options = {
+  ...connectionOptions,
   discardResponseBodies: true,
   scenarios: {
     load: {

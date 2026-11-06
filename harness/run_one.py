@@ -39,6 +39,7 @@ FAULT_SCHEDULES = {
                (1200, "container-kill", "productcatalogservice"),
                (1920, "pod-kill", "currencyservice")],
     "smoke": [(60, "pod-kill", "frontend")],
+    "realism": [(240, "pod-kill", "frontend")],
 }
 
 
@@ -207,7 +208,8 @@ def main():
                 "condition": a.condition, "condition_settings": cond, "profile": a.profile,
                 "rate": float(a.rate), "fault_schedule": a.fault_schedule,
                 "faults": FAULT_SCHEDULES[a.fault_schedule] if cond["faults"] == "yes" else [],
-                "repo_commit": os.environ.get("REPO_COMMIT", "unknown")}
+                "repo_commit": os.environ.get("REPO_COMMIT", "unknown"),
+                "new_connection_per_iteration": os.environ.get("NEW_CONNECTION_PER_ITERATION", "false")}
     with open(os.path.join(REPO, "config", "versions.lock")) as f:
         save(out_dir, "versions.lock", f.read())
     error = None
