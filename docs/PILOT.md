@@ -26,8 +26,8 @@ rule in the Methodology and frozen before the first confirmatory run.
 
 | Item | Result | Evidence |
 |---|---|---|
-| M1 filter on Ready, Pending, terminating, restarting pods | TBD | |
-| M1: not-yet-ready handling for Pods metrics | TBD | |
+| M1 filter on Ready, Pending, terminating, restarting pods | Correct for all four states: of about 40,300 per-pod samples, every Ready sample was kept (40,274); every not-ready (15), terminating (3) and Pending (2) sample with a CPU value was excluded from cpu_util_ready. The filter changed the HPA input on only 20 samples (0.05%), because unhealthy states were shorter than the 15 s scrape | analysis/m1_check.py on 23 pilot runs, smoke-c2-01 and both verify-m2 runs, 2026-11-06 |
+| M1: not-yet-ready handling for Pods metrics | Not applied: the documented set-aside of not-yet-ready pods applies when scaling on CPU, not to Pods-type custom metrics; the missing-metric rule (0% on scale-up, 100% on scale-down) does apply | Kubernetes HPA documentation (algorithm details), read 2026-11-06 |
 | M2: HPA keeps recommendation history when behavior is patched | Yes. Two B-S runs with 2R for 4 min then R (load/verify.js); in one, the frontend HPA was patched exactly as the controller does (scale-up window 76 s) at k6 + 363 s, during the scale-down hold. The patched HPA held 5 replicas until k6 + 548 s, against k6 + 552 s without the patch; a reset history would have scaled down within about a minute of the patch. One control/patch pair | verify-m2-control, verify-m2-patch; analysis/verify_m2.py, 2026-11-06 |
 
 ## C4 tuning (faults at minutes 3, 15, 27; scale-down window 300 s)
