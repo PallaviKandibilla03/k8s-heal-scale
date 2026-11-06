@@ -28,7 +28,7 @@ rule in the Methodology and frozen before the first confirmatory run.
 |---|---|---|
 | M1 filter on Ready, Pending, terminating, restarting pods | TBD | |
 | M1: not-yet-ready handling for Pods metrics | TBD | |
-| M2: HPA keeps recommendation history when behavior is patched | TBD | |
+| M2: HPA keeps recommendation history when behavior is patched | Yes. Two B-S runs with 2R for 4 min then R (load/verify.js); in one, the frontend HPA was patched exactly as the controller does (scale-up window 76 s) at k6 + 363 s, during the scale-down hold. The patched HPA held 5 replicas until k6 + 548 s, against k6 + 552 s without the patch; a reset history would have scaled down within about a minute of the patch. One control/patch pair | verify-m2-control, verify-m2-patch; analysis/verify_m2.py, 2026-11-06 |
 
 ## C4 tuning (faults at minutes 3, 15, 27; scale-down window 300 s)
 
