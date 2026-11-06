@@ -1,0 +1,61 @@
+# C4 tuned native HPA (frozen winner t01): scale-up stabilisation 0 s, default scale-up policy,
+# scale-down stabilisation 300 s. Selected by the C4 tuning rule (docs/PILOT.md). cpu_util_all, target 600m.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: frontend}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: productcatalogservice
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: productcatalogservice}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: currencyservice
+  namespace: boutique
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: currencyservice}
+  minReplicas: 3
+  maxReplicas: 8
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 300
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: cpu_util_all}
+        target: {type: AverageValue, averageValue: 600m}

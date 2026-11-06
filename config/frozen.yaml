@@ -24,15 +24,17 @@ fault_schedule_minutes: [2, 14, 26]
 fault_spacing_decision: TBD       # D_max not estimable in the noise pilot; justification open
 
 # Spurious-action definition (Methodology 2.2)
-t_r_seconds: 600
+t_r_seconds: 600                  # fallback (DEVIATIONS #3) not triggered: max delay 29.9 s
+t_r_fallback: "if max pilot start-up + metric delay > 300 s: 300 s + 2 x delay, nearest 60 s"
 demand_change: {lookback_seconds: 120, threshold: 0.10, min_seconds: 60}
 
 # Mitigations and tuned baseline
-h_seconds: TBD                    # p95 pod-kill to Ready over all pilot pod-kills + 60 s, max 300
+h_seconds: 76                     # ceil(p95 15.3 s over 38 pilot pod-kills + 60 s), max 300
 remediation: {poll_seconds: 1, lookback_seconds: 30, close_ready_seconds: 60, cap_seconds: 300}
-c4_winner: TBD                    # candidate t01-t08 selected by the frozen tuning rule
+c4_winner: t01                    # deploy/hpa/hpa-c4.yaml; all candidates scored 0, tie-break
 
 # Outcomes and analysis
+best_mitigation_tie_break: "lower mean spurious, then C1, C2, C3"   # DEVIATIONS #4
 slo_ms: 500                       # B-S p95 12.3 ms <= 250 ms
 margins: {recovery: "max(10% of C0 median, 15 s)", p95: "10% of C0 median", success_pp: -0.5, cost: "5% of C0 median"}
 validity: {dropped_iterations_max_fraction: 0.001, iterations_tolerance: 0.01, fault_lateness_s: 5}

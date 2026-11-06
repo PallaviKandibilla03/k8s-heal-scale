@@ -14,10 +14,10 @@ rule in the Methodology and frozen before the first confirmatory run.
 | maxReplicas | 8 fits with no Pending pods, else lower | 8 fits by request calculation: 15 extra pods need 975m CPU and 960Mi; app nodes have 3385m CPU and 19398Mi free (745/845/815m of 1930m requested per node). Empirical scale-out test pending | node and pod requests during pilot-cal-bs-01 |
 | Adapter units | 600m = 0.60 utilisation | Confirmed: HPA reports cpu_util_all in milli-units (frontend 454m/600m at 0.45 utilisation) | manual-c0-01, kubectl get hpa at 10:29 |
 | Reset duration | Within the 5-min reset phase | 181 s until all pods Ready; the harness pads the reset to 300 s | manual-c0-01 |
-| Pod-kill to Ready (p95) | Measured | Provisional: 13.4-14.6 s over 6 pod-kills (3 C0 noise runs); p95 set from all pilot pod-kills | analysis/pilot_timing.py on pilot-noise-*-c0 |
-| H | p95 pod-kill to Ready + 60 s, max 300 s | TBD | |
-| T_r | 600 s unless start-up + metric delay > 300 s | 600 s retained: replacement pod's first cpu_util_all sample 14.8-29.8 s after the fault | analysis/pilot_timing.py on pilot-noise-*-c0 |
-| D_max | <= 90 s keeps 12-min fault spacing | Not estimable: no fault-related scaling action after 9 faults (3 C0 noise runs). Fault-spacing justification open | analysis/pilot_timing.py; raw HPA records |
+| Pod-kill to Ready (p95) | Measured | 15.3 s: n = 38 pod-kills, median 13.5 s, range 3.4-15.6 s | analysis/pilot_summary.py on all 23 pilot runs, 2026-11-06 |
+| H | p95 pod-kill to Ready + 60 s, max 300 s | 76 s = ceil(15.3 + 60) | analysis/pilot_summary.py, 2026-11-06 |
+| T_r | 600 s unless start-up + metric delay > 300 s | 600 s retained: maximum start-up plus metric delay 29.9 s over n = 38 pod-kills (fallback rule, DEVIATIONS #3, not triggered) | analysis/pilot_summary.py on all 23 pilot runs, 2026-11-06 |
+| D_max | <= 90 s keeps 12-min fault spacing | Not estimable: no scaling action followed any of the 57 faults in 19 fault-bearing pilot runs. Fault-spacing justification open | analysis/pilot_summary.py, 2026-11-06 |
 | SLO threshold | 500 ms if B-S p95 <= 250 ms, else 2 x p95 | 500 ms: B-S p95 12.3 ms, 0 failed of 111,410 requests | pilot-cal-bs-01 k6 summary |
 | Unfiltered metric vs metrics-server | Same HPA recommendation at steady load | Same: both give 3 replicas for frontend (metrics-server 0.453, cpu_util_all 0.425-0.453; three readings 20 s apart) | pilot-cal-bs-01 at steady B-S load, 11:51-11:52 |
 | Run-to-run variation | B-S and C0, 3 runs each | Primary outcome 0 in all 6 runs (no variance). Secondary, 3 C0 runs: recovery 10.3-10.7 s, p95 12.2-12.5 ms, success 99.97-100%, cost per 1,000 equal within 0.1%. Spreads are far inside the margins (15 s, about 1.2 ms, 0.5 pp, 5%), so ten pairs can resolve them | analysis/metrics.py on pilot-noise-* |
@@ -34,16 +34,16 @@ rule in the Methodology and frozen before the first confirmatory run.
 
 | scaleUp window (s) | scaleUp policy | Run 1 | Run 2 | Mean | Margins met |
 |---|---|---|---|---|---|
-| 0 | default | | | | |
-| 0 | 1 pod per 60 s | | | | |
-| 60 | default | | | | |
-| 60 | 1 pod per 60 s | | | | |
-| 120 | default | | | | |
-| 120 | 1 pod per 60 s | | | | |
-| 180 | default | | | | |
-| 180 | 1 pod per 60 s | | | | |
+| 0 | default | 0 | 0 | 0.00 | yes |
+| 0 | 1 pod per 60 s | 0 | 0 | 0.00 | yes |
+| 60 | default | 0 | 0 | 0.00 | yes |
+| 60 | 1 pod per 60 s | 0 | 0 | 0.00 | yes |
+| 120 | default | 0 | 0 | 0.00 | yes |
+| 120 | 1 pod per 60 s | 0 | 0 | 0.00 | yes |
+| 180 | default | 0 | 0 | 0.00 | yes |
+| 180 | 1 pod per 60 s | 0 | 0 | 0.00 | yes |
 
-Winner: TBD
+Winner: t01 (scale-up stabilisation 0 s, default scale-up policy, scale-down 300 s). All eight candidates scored 0 spurious actions in both runs and met all four margins on point estimates against the pilot C0 means (recovery 10.55 s, p95 12.4 ms, success 99.99%); t01 was selected by the tie-break (shorter window, then default policy). Its behaviour equals the default HPA behaviour, so C4 is configured identically to C0 (analysis/c4_tuning.py, 2026-11-06).
 
 ## Cost
 
@@ -146,3 +146,5 @@ was Ready in every 2-second timeline record, so no drop in Ready pods was observ
 restart observed) but the Ready count never drops in the 2-second timeline, pod recovery time is
 recorded as 0 s (below the timeline resolution) rather than excluded, and the number of such
 faults is reported. Excluding these faults would bias the per-run mean recovery time upward.
+
+**SLO measurement.** The scaling-only p95 used by the SLO rule is taken once, from the designated calibration run pilot-cal-bs-01 (12.3 ms), and frozen; it is not re-measured. The noise B-S runs (12.2-12.3 ms) are consistent but are not used to set the threshold.
