@@ -156,3 +156,15 @@ counters: 15 s window 0.167, 30 s window 0.090, 60 s window 0.060 (fraction of C
 250 pod-samples). For the replacement pod alone the windows were similar (0.014-0.020). The
 current 60 s window is therefore the closest to metrics-server and is retained
 (analysis/window_fidelity.py, 2026-11-06). Evidence from two faults only.
+
+**Connection model (load distribution, B-F, no HPA).** Two runs with the test-only realism profile
+(R for 7 min, pod-kill on frontend at minute 4), differing only in the k6 connection model. With
+reused connections (current): frontend replicas at 0.47/0.42/0.40 of request before the fault;
+after it the survivors ran at 0.66 and 0.62 (above the 0.60 target) and the replacement pod
+received no traffic within the run (0% share). With a new connection per iteration: 0.51/0.50/0.45
+before; after the fault 0.46/0.46 and the replacement 0.44 (33% share), reaching half the
+survivors' load 60 s after the fault as seen through the 1-minute metric. Frontend CPU cost was
+4.59 vs 5.23 millicores per iteration/s (+14%), which at R = 28 corresponds to about 81% of the
+frontend target, inside the 70-90% calibration window. Only load-distribution measures were
+examined (analysis/realism_check.py; realism-reuse-01, realism-newconn-01, 2026-11-06). Decision on
+the connection model pending with the supervisor.
