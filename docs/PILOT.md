@@ -148,3 +148,11 @@ recorded as 0 s (below the timeline resolution) rather than excluded, and the nu
 faults is reported. Excluding these faults would bias the per-run mean recovery time upward.
 
 **SLO measurement.** The scaling-only p95 used by the SLO rule is taken once, from the designated calibration run pilot-cal-bs-01 (12.3 ms), and frozen; it is not re-measured. The noise B-S runs (12.2-12.3 ms) are consistent but are not used to set the threshold.
+
+**Metric rate window (fidelity to metrics-server).** Criterion stated before computing: choose the
+rate window whose per-pod utilisation has the lowest mean absolute difference from metrics-server
+over the two observed faults (30 s before to 150 s after). Recomputed from the exported CPU
+counters: 15 s window 0.167, 30 s window 0.090, 60 s window 0.060 (fraction of CPU request; about
+250 pod-samples). For the replacement pod alone the windows were similar (0.014-0.020). The
+current 60 s window is therefore the closest to metrics-server and is retained
+(analysis/window_fidelity.py, 2026-11-06). Evidence from two faults only.
