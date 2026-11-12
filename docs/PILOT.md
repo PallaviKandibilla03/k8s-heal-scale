@@ -168,3 +168,40 @@ survivors' load 60 s after the fault as seen through the 1-minute metric. Fronte
 frontend target, inside the 70-90% calibration window. Only load-distribution measures were
 examined (analysis/realism_check.py; realism-reuse-01, realism-newconn-01, 2026-11-06). Decision on
 the connection model pending with the supervisor.
+
+**HPA mechanism verification (Kubernetes 1.35 source).** File
+pkg/controller/podautoscaler/replica_calculator.go, branch release-1.35, read 2026-11-12. For a
+Pods-type custom metric, GetMetricReplicas calls calcPlainMetricReplicas with an empty resource
+name. groupPods then (1) ignores pods with a deletion timestamp or phase Failed, (2) sets aside
+Pending pods as unready, (3) sets aside pods without a metric sample as missing, and (4) applies
+its readiness check only when the resource is CPU, so Running pods that are not Ready keep their
+metric for this HPA. calcPlainMetricReplicas removes ignored and unready pods from the average;
+keeps the current replica count if no pods are missing or unready and the ratio is within
+tolerance; on a scale-up counts missing and unready pods as 0 and recomputes; and keeps the current
+count if the recomputed ratio is within tolerance or would reverse the scaling direction.
+Implication for this testbed: while a replacement pod is Pending or has no metric (15-30 s in the
+pilot), any scale-up decision uses the Deployment's total usage divided over all pods, with the
+replacement counted as zero. A pod-kill can therefore raise the HPA's scale-up estimate only if the
+Deployment's total usage rises during replacement, not merely because load concentrates on fewer
+pods. A pod restarting after a container-kill stays in the average with the usage it reports. The
+CPU-only readiness handling does not apply to this metric, which is the gap M1 fills explicitly.
+
+**Test runs excluded from all analysis.** manual-c0-01, smoke-test-01, smoke-c2-01,
+verify-m2-control, verify-m2-patch, realism-reuse-01 and realism-newconn-01 are verification or
+exploratory runs, excluded from every pilot and confirmatory analysis except the check each was
+run for.
+
+**Threshold-proximity pilot (supervisor request, 2026-11-12).** Rule fixed before any run: R* is the
+arrival rate at which the most heavily loaded autoscaled service has a mean HPA-view utilisation of
+0.57 (95% of the 0.60 target) under B-S, utilisation taken as proportional to rate, rounded down to
+0.1 iteration/s (analysis/threshold_rate.py). From the four B-S pilot runs at R = 28 (measured
+phase): frontend 0.438, productcatalogservice 0.417, currencyservice 0.456 (0.441-0.468).
+R* = 35.0 iterations/s; predicted frontend 0.548, productcatalogservice 0.521, currencyservice 0.570.
+Confirmation, one B-S run at R* (sustained profile): accepted if the most loaded service's
+measured-phase mean lies in 0.55-0.59 and no service exceeds 0.60; otherwise the rate is corrected
+once in proportion (R* x 0.57 / measured, rounded down to 0.1) and fixed with no further change.
+Then three blocks of {B-S, C0} at the fixed rate, sustained profile, standard fault schedule, C0's
+HPA settings unchanged; analysed with the existing classifiers and reported separately from the
+confirmatory runs. With the HPA's default 10% tolerance a scale-up needs an average above 0.66, so
+at 0.57 the load would have to rise about 16% to trigger one. Runs pending restoration of AWS
+access.
