@@ -44,6 +44,8 @@ spec:
             - name: REPO_COMMIT
               valueFrom:
                 configMapKeyRef: {name: harness-bundle, key: commit}
+          envFrom:
+            - secretRef: {name: lab-aws-credentials, optional: true}
           resources:
             requests: {cpu: "1", memory: 1Gi}
           volumeMounts:

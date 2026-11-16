@@ -119,7 +119,7 @@ freeze:
 > @cat config/frozen.sha256
 
 # Learner Lab (DEVIATIONS.md #7): run with REGION=us-east-1 exported in the shell
-.PHONY: cluster-up-lab teardown-lab harness-sa-lab
+.PHONY: cluster-up-lab teardown-lab harness-sa-lab lab-credentials
 cluster-up-lab:
 > sh infra/render-lab-config.sh > /tmp/cluster-lab.yaml
 > eksctl create cluster -f /tmp/cluster-lab.yaml
@@ -132,3 +132,7 @@ harness-sa-lab:
 > kubectl create namespace harness --dry-run=client -o yaml | kubectl apply -f -
 > kubectl -n harness create serviceaccount harness --dry-run=client -o yaml | kubectl apply -f -
 > kubectl apply -f harness/rbac.yaml
+
+# Learner Lab session credentials for the harness (S3 upload); refresh at the start of each session
+lab-credentials:
+> kubectl -n harness create secret generic lab-aws-credentials --from-literal=AWS_ACCESS_KEY_ID=$$(aws configure get aws_access_key_id) --from-literal=AWS_SECRET_ACCESS_KEY=$$(aws configure get aws_secret_access_key) --from-literal=AWS_SESSION_TOKEN=$$(aws configure get aws_session_token) --dry-run=client -o yaml | kubectl apply -f - > /dev/null && echo "lab credentials secret updated"
