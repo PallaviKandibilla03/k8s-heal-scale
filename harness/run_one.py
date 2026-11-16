@@ -176,6 +176,9 @@ def export_records(out_dir, run_id, start, end, since):
     result = subprocess.run([KUBECTL, "-n", "controller", "logs", "deploy/remediation-controller",
                              f"--since-time={since_iso}"], text=True, capture_output=True)
     save(k8s, "controller.log", result.stdout if result.returncode == 0 else f"unavailable: {result.stderr}")
+    result = subprocess.run([KUBECTL, "-n", "controller", "get", "pods", "-l", "app=remediation-controller",
+                             "-o", "json"], text=True, capture_output=True)
+    save(k8s, "controller_pod.json", result.stdout if result.returncode == 0 else json.dumps({"unavailable": result.stderr}))
 
 
 def upload(out_dir, bucket, prefix):
