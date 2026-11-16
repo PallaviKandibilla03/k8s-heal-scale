@@ -205,3 +205,11 @@ HPA settings unchanged; analysed with the existing classifiers and reported sepa
 confirmatory runs. With the HPA's default 10% tolerance a scale-up needs an average above 0.66, so
 at 0.57 the load would have to rise about 16% to trigger one. Runs pending restoration of AWS
 access.
+
+**Threshold-proximity confirmation (Learner Lab, 2026-11-16).** threshold-cal-bs-01: B-S, sustained,
+R = 35, us-east-1. Measured-phase HPA-view means: frontend 0.534, productcatalogservice 0.497,
+currencyservice 0.468 (most loaded: frontend). Below the 0.55-0.59 band, so the pre-stated one-time
+correction applies: R = floor(35 x 0.57 / 0.534, 0.1) = 37.3 iterations/s, fixed for the threshold
+blocks with no further change (predicted frontend 0.569, productcatalogservice 0.530,
+currencyservice 0.499). Utilisation per unit rate was lower than in the eu-west-1 pilot; the cause
+was not investigated. No scaling action occurred during the confirmation run.
