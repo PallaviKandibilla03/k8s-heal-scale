@@ -37,7 +37,7 @@ spec:
               python3 -c "import tarfile; tarfile.open('/bundle/repo.tar.gz').extractall('/repo')"
               exec python3 /repo/harness/__SCRIPT__ __ARGS__ --bucket __BUCKET__
           env:
-            - {name: AWS_DEFAULT_REGION, value: eu-west-1}
+            - {name: AWS_DEFAULT_REGION, value: __REGION__}
             - {name: REPO_DIR, value: /repo}
             - {name: TOOLS_DIR, value: /tools}
             - {name: NEW_CONNECTION_PER_ITERATION, value: "__NEWCONN__"}

@@ -1,0 +1,54 @@
+# Learner Lab variant of cluster.yaml (DEVIATIONS.md #7): us-east-1 and the lab's pre-created
+# EKS roles, filled in by infra/render-lab-config.sh. No OIDC provider, since the lab cannot
+# create IAM roles. Node groups, instance type, AMI family, labels and taints as in cluster.yaml.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: k8s-heal-scale
+  region: us-east-1
+  version: "1.35"
+
+autoModeConfig:
+  enabled: false
+
+availabilityZones: ["us-east-1a", "us-east-1b"]
+
+vpc:
+  nat:
+    gateway: Disable
+
+iam:
+  withOIDC: false
+  serviceRoleARN: __CLUSTER_ROLE__
+
+managedNodeGroups:
+  - name: app
+    instanceType: m5.large
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 3
+    minSize: 0
+    maxSize: 3
+    volumeSize: 30
+    availabilityZones: ["us-east-1a"]
+    iam:
+      instanceRoleARN: __NODE_ROLE__
+    labels:
+      role: app
+
+  - name: tools
+    instanceType: m5.large
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 1
+    minSize: 0
+    maxSize: 1
+    volumeSize: 30
+    availabilityZones: ["us-east-1a"]
+    iam:
+      instanceRoleARN: __NODE_ROLE__
+    labels:
+      role: tools
+    taints:
+      - key: dedicated
+        value: tools
+        effect: NoSchedule

@@ -1,7 +1,7 @@
 # Testbed operations. Recipe lines start with ">" instead of a tab.
 .RECIPEPREFIX = >
 CLUSTER := k8s-heal-scale
-REGION  := eu-west-1
+REGION  ?= eu-west-1
 ACCOUNT_ID = $(shell aws sts get-caller-identity --query Account --output text)
 BUCKET     = k8s-heal-scale-data-$(ACCOUNT_ID)
 
@@ -32,7 +32,7 @@ teardown:
 
 # Create the private, versioned S3 bucket that stores raw run data
 bucket:
-> aws s3api create-bucket --bucket $(BUCKET) --region $(REGION) --create-bucket-configuration LocationConstraint=$(REGION)
+> aws s3api create-bucket --bucket $(BUCKET) --region $(REGION) $(if $(filter us-east-1,$(REGION)),,--create-bucket-configuration LocationConstraint=$(REGION))
 > aws s3api put-public-access-block --bucket $(BUCKET) --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 > aws s3api put-bucket-versioning --bucket $(BUCKET) --versioning-configuration Status=Enabled
 
@@ -82,12 +82,12 @@ bundle:
 
 # One run in the cluster, e.g. make run-one CONDITION=C0 PROFILE=sustained
 run-one: bundle
-> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_one.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__ARGS__|--run-id $(RUN_ID) --block $(BLOCK) --seed $(SEED) --condition $(CONDITION) --profile $(PROFILE) --rate $(RATE) --fault-schedule $(FAULTS)|' harness/job.yaml | kubectl apply -f -
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_one.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__REGION__|$(REGION)|' -e 's|__ARGS__|--run-id $(RUN_ID) --block $(BLOCK) --seed $(SEED) --condition $(CONDITION) --profile $(PROFILE) --rate $(RATE) --fault-schedule $(FAULTS)|' harness/job.yaml | kubectl apply -f -
 > @echo "Run $(RUN_ID) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
 
 # Every run in a block file, e.g. make run-block BLOCKS=config/blocks/pilot.csv
 run-block: bundle
-> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)$(if $(CONFIRMATORY), --confirmatory)|' harness/job.yaml | kubectl apply -f -
+> sed -e 's|__NAME__|$(JOB)|' -e 's|__SCRIPT__|run_block.py|' -e 's|__BUCKET__|$(BUCKET)|' -e 's|__NEWCONN__|$(NEWCONN)|' -e 's|__REGION__|$(REGION)|' -e 's|__ARGS__|--blocks-file /repo/$(BLOCKS) --rate $(RATE)$(if $(CONFIRMATORY), --confirmatory)|' harness/job.yaml | kubectl apply -f -
 > @echo "Block $(BLOCKS) started as job $(JOB). Follow: kubectl -n harness logs -f job/$(JOB)"
 
 .PHONY: sync
@@ -117,3 +117,18 @@ freeze:
 > @git diff --quiet HEAD -- config/frozen.yaml || { echo "Commit config/frozen.yaml first"; exit 1; }
 > printf '%s  config/frozen.yaml  frozen %s\n' "$$(sha256sum config/frozen.yaml | cut -d' ' -f1)" "$$(date -u +%FT%TZ)" > config/frozen.sha256
 > @cat config/frozen.sha256
+
+# Learner Lab (DEVIATIONS.md #7): run with REGION=us-east-1 exported in the shell
+.PHONY: cluster-up-lab teardown-lab harness-sa-lab
+cluster-up-lab:
+> sh infra/render-lab-config.sh > /tmp/cluster-lab.yaml
+> eksctl create cluster -f /tmp/cluster-lab.yaml
+
+teardown-lab:
+> eksctl delete cluster --name $(CLUSTER) --region $(REGION) --disable-nodegroup-eviction --wait
+
+# Harness service account without its own IAM role; S3 access comes from the lab node role
+harness-sa-lab:
+> kubectl create namespace harness --dry-run=client -o yaml | kubectl apply -f -
+> kubectl -n harness create serviceaccount harness --dry-run=client -o yaml | kubectl apply -f -
+> kubectl apply -f harness/rbac.yaml
