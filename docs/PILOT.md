@@ -226,3 +226,17 @@ first samples (0.17-0.24) added to the unchanged busy pod, the total reached 2.0
 the HPA scaled up. The total then settled at 1.82, which gives 3.03 replicas by the HPA formula, so the
 scale-up was not reversed and is not spurious. The HPA's protection (missing and unready pods counted
 as 0 on scale-up) ends when the replacement reports a metric; its start-up usage then counts.
+
+**Threshold-proximity results (Learner Lab, R = 37.3, 2026-11-16/17).** Three blocks of {B-S, C0}, all
+six runs valid (analysis/threshold_summary.py). Measured-phase utilisation of the busiest service
+(frontend) 0.53-0.60 against the 0.60 target. Spurious actions 0 in every run; C0 minus B-S 0 in all
+three blocks. In every run currencyservice scaled up once during the first 75 s of load (warm-up,
+B-S and C0 alike) and back down in the measured phase. Of 9 faults, one was followed by a scale-up of
+the faulted service: threshold-b03-c0, currencyservice 3 -> 4 at +1904 s, 44 s after its pod-kill.
+Before the fault the service's total utilisation was 1.80 (one pod 1.77, two near 0.01; the killed pod
+was an idle one), exactly 3 x target and held at 3 replicas by the 10% tolerance. The replacement pod's
+first samples (0.17-0.24) added to the unchanged busy pod, the total reached 2.02 (trigger 1.98) and
+the HPA scaled up. The total then settled at 1.82, which gives 3.03 replicas by the HPA formula, so the
+scale-up was not reversed and is not spurious (fault-associated scaling justified by demand). The HPA's
+protection (missing and unready pods counted as 0 on scale-up) ends when the replacement reports a
+metric; its start-up usage then counts. Single case.
