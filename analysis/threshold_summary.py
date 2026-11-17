@@ -22,6 +22,8 @@ SERVICES = ["frontend", "productcatalogservice", "currencyservice"]
 
 
 def phase(m, t):
+    if t < m["k6_start"]:
+        return "before load"
     return "warm-up" if t < m["measured_start"] else ("measured" if t <= m["measured_end"] else "cool-down")
 
 
@@ -81,7 +83,8 @@ def main(run_dirs):
         c = totals.setdefault(m["condition"], {"runs": 0, "faults": 0, "warm-up": 0, "measured": 0, "cool-down": 0, "spurious": 0})
         c["runs"] += 1; c["faults"] += len(faults); c["spurious"] += n_spur or 0
         for a in acts:
-            c[a[4]] += 1
+            if a[4] != "before load":
+                c[a[4]] += 1
         by_block.setdefault(m["block"], {})[m["condition"]] = n_spur
     print("\nTotals over valid block runs")
     for cond, c in sorted(totals.items()):
