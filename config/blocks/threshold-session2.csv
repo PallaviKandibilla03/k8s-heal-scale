@@ -1,0 +1,4 @@
+block,position,run_id,condition,profile,fault_schedule,seed
+threshold-b02,1,threshold-b02-c0,C0,sustained,standard,2026111802
+threshold-b02,2,threshold-b02-b-s,B-S,sustained,standard,2026111802
+threshold-b03,1,threshold-b03-b-s,B-S,sustained,standard,2026111803
