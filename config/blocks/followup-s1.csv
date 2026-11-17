@@ -1,0 +1,3 @@
+block,position,run_id,condition,profile,fault_schedule,seed
+followup-b01,1,followup-b01-c4,C4,sustained,standard,2026111901
+followup-b01,2,followup-b01-b-s,B-S,sustained,standard,2026111901
