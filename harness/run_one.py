@@ -108,6 +108,17 @@ def reset(cond):
     return start, ready_after
 
 
+def hpa_snapshot(name):
+    """The HPA's own view of a Deployment just before a fault: replicas and current metric value."""
+    try:
+        status = json.loads(kubectl("-n", NS, "get", "hpa", name, "-o", "json")).get("status", {})
+    except (RuntimeError, ValueError):
+        return None
+    metrics = status.get("currentMetrics") or [{}]
+    value = metrics[0].get("pods", {}).get("current", {}).get("averageValue")
+    return {"current": status.get("currentReplicas"), "desired": status.get("desiredReplicas"), "metric": value}
+
+
 def inject_faults(schedule, t0, run_id, out_dir, stop):
     path = os.path.join(out_dir, "faults.jsonl")
     for i, (offset, action, target) in enumerate(schedule, 1):
@@ -117,8 +128,9 @@ def inject_faults(schedule, t0, run_id, out_dir, stop):
         with open(os.path.join(REPO, "faults", f"{action}.yaml")) as f:
             manifest = (f.read().replace("${FAULT_NAME}", f"{run_id}-f{i}")
                         .replace("${TARGET}", target).replace("${RUN_ID}", run_id))
+        hpa_at_fault = hpa_snapshot(target)
         record = {"fault": i, "action": action, "target": target,
-                  "scheduled": t0 + offset, "created": time.time()}
+                  "scheduled": t0 + offset, "created": time.time(), "hpa_at_fault": hpa_at_fault}
         try:
             kubectl("apply", "-f", "-", input_text=manifest)
             record["ok"] = True
