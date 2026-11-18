@@ -136,3 +136,19 @@ harness-sa-lab:
 # Learner Lab session credentials for the harness (S3 upload); refresh at the start of each session
 lab-credentials:
 > kubectl -n harness create secret generic lab-aws-credentials --from-literal=AWS_ACCESS_KEY_ID=$$(aws configure get aws_access_key_id) --from-literal=AWS_SECRET_ACCESS_KEY=$$(aws configure get aws_secret_access_key) --from-literal=AWS_SESSION_TOKEN=$$(aws configure get aws_session_token) --dry-run=client -o yaml | kubectl apply -f - > /dev/null && echo "lab credentials secret updated"
+
+# Learner Lab: build and deploy everything for runs in one step, and save data and delete everything in one step
+.PHONY: lab-up lab-down
+lab-up: cluster-up-lab
+> $(MAKE) deploy
+> $(MAKE) harness-sa-lab
+> $(MAKE) controller
+> kubectl -n controller rollout status deploy/remediation-controller --timeout=300s
+> $(MAKE) lab-credentials
+
+lab-down:
+> $(MAKE) sync
+> $(MAKE) teardown-lab
+> @echo "clusters: $$(aws eks list-clusters --region $(REGION) --query clusters --output text)"
+> @echo "instances: $$(aws ec2 describe-instances --region $(REGION) --filters Name=instance-state-name,Values=pending,running,stopped --query 'length(Reservations[].Instances[])' --output text)"
+> @echo "unattached disks: $$(aws ec2 describe-volumes --region $(REGION) --filters Name=status,Values=available --query 'length(Volumes)' --output text)"
