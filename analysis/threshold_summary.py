@@ -78,7 +78,7 @@ def main(run_dirs):
         if not acts:
             print("   scaling: none")
         print(f"   spurious actions (measured phase): {n_spur}")
-        if not m["block"].startswith("threshold-b") or not valid:
+        if not m["block"].startswith(("threshold-b", "followup-")) or not valid:
             continue
         c = totals.setdefault(m["condition"], {"runs": 0, "faults": 0, "warm-up": 0, "measured": 0, "cool-down": 0, "spurious": 0})
         c["runs"] += 1; c["faults"] += len(faults); c["spurious"] += n_spur or 0
