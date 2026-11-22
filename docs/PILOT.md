@@ -227,3 +227,7 @@ the HPA scaled up. The total then settled at 1.82, which gives 3.03 replicas by 
 scale-up was not reversed and is not spurious (fault-associated scaling justified by demand). The HPA's
 protection (missing and unready pods counted as 0 on scale-up) ends when the replacement reports a
 metric; its start-up usage then counts. Single case.
+
+**Follow-up part c decision.** The Learner Lab page showed $21.9 used of $50 on 2026-11-21 at 17:44, and
+the lab's notification of 2026-11-22 00:29 reported $26.99 used; both at most $30, so the sixth C0 run
+(followup-c-b01-c0) is run, as fixed in DEVIATIONS.md #10.
