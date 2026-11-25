@@ -152,3 +152,24 @@ lab-down:
 > @echo "clusters: $$(aws eks list-clusters --region $(REGION) --query clusters --output text)"
 > @echo "instances: $$(aws ec2 describe-instances --region $(REGION) --filters Name=instance-state-name,Values=pending,running,stopped --query 'length(Reservations[].Instances[])' --output text)"
 > @echo "unattached disks: $$(aws ec2 describe-volumes --region $(REGION) --filters Name=status,Values=available --query 'length(Volumes)' --output text)"
+
+# Rebuild every analysis output from data/raw: 54 runs (pilot, threshold, follow-up; test runs excluded).
+# The fault analysis leaves out B-F runs, which have no HPA, so no fault there can be followed by a scale-up.
+ANALYSIS_RUNS = $(sort $(wildcard data/raw/pilot-*/a1 data/raw/threshold-*/a1 data/raw/followup-*/a1))
+FAULT_RUNS = $(filter-out %-b-f/a1,$(ANALYSIS_RUNS))
+FOLLOWUP_RUNS = $(sort $(wildcard data/raw/followup-*/a1))
+OUT = data/analysis
+.PHONY: analyse
+analyse:
+> mkdir -p $(OUT)
+> python3 analysis/validity.py --out $(OUT)/validity.csv $(ANALYSIS_RUNS) > $(OUT)/validity.txt
+> python3 analysis/check_classifiers.py $(ANALYSIS_RUNS) > $(OUT)/check_classifiers.txt
+> python3 analysis/threshold_summary.py $(sort $(wildcard data/raw/threshold-*/a1)) $(FOLLOWUP_RUNS) > $(OUT)/threshold_summary.txt
+> python3 analysis/fault_events.py --out $(OUT)/fault_events_all.csv $(FAULT_RUNS) > $(OUT)/fault_events.txt
+> python3 analysis/fault_details.py $(OUT)/fault_events_all.csv > $(OUT)/fault_details.txt
+> python3 analysis/fault_categories.py $(OUT)/fault_events_all.csv > $(OUT)/fault_categories.txt
+> python3 analysis/metrics.py --price 0.096 --slo-ms 500 --out $(OUT)/metrics_followup.csv $(FOLLOWUP_RUNS) > /dev/null
+> python3 analysis/metrics_summary.py $(OUT)/metrics_followup.csv > $(OUT)/metrics_summary.txt
+> python3 analysis/m2_windows.py $(FOLLOWUP_RUNS) > $(OUT)/m2_windows.txt
+> python3 analysis/figures.py $(OUT)/fault_events_all.csv $(OUT)/figures
+> @echo "analysis written to $(OUT)"
