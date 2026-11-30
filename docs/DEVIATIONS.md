@@ -23,3 +23,10 @@ Added after all runs were complete. The frozen values (H = 76 s, T_r = 600 s) ar
 - Scale-up counts are also reported for a 120 s window, as a check on the 76 s boundary.
 - The C2 scale-up at 224 s is reported with its utilisation at the fault and just before the scale-up.
 Script: analysis/fault_categories.py
+
+## 12. Configuration record (recorded 2026-11-30)
+
+Methodology 2.5 and Design 3.6: every setting is written to config/frozen.yaml, whose SHA-256 is recorded before the first confirmatory run, and each run checks it.
+- The freeze step was not carried out. The planned 130-run confirmatory experiment never started (#8); the threshold-proximity and follow-up runs were made under the dated rules in #6-#10 instead. config/frozen.yaml therefore still holds the pilot-time values, with frozen_on, k6_connection_reuse and fault_spacing_decision marked TBD, and no config/frozen.sha256 exists.
+- Every run is still traceable to its exact code and configuration: the harness refuses uncommitted changes and writes the Git commit into each run's manifest.json (61 runs, 18 commits).
+- Values actually used: R = 28 in the pilot and 37.3 in the threshold and follow-up runs (#6); k6 connections reused, as in every earlier run (manifest field new_connection_per_iteration = false), discussed in the report as a threat to validity; faults at minutes 2, 14 and 26 in every fault-bearing run except the C4 tuning runs (3, 15, 27). The spacing rule needed D_max <= 90 s; the longest fault-to-scale-up delay under the native HPA was 74 s, so the 12-minute spacing holds. The one longer delay, 224 s in a C2 run, followed the last fault of its run, so its window could not overlap a later fault.

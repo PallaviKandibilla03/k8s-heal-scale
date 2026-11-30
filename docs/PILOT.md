@@ -50,8 +50,8 @@ Winner: t01 (scale-up stabilisation 0 s, default scale-up policy, scale-down 300
 | Item | Value | Evidence |
 |---|---|---|
 | m5.large on-demand price (eu-west-1) and date | US$0.107 per hour, read 2026-11-05 (provisional; re-read on freeze day) | AWS Price List API get-products: m5.large, eu-west-1, Linux, shared tenancy, on-demand |
-| Measured cost per run | TBD | |
-| Re-projected total | TBD | |
+| Measured cost per run | List price about US$0.53 per hour in us-east-1 (4 x m5.large at US$0.096, EKS control plane US$0.10, NAT gateway US$0.045), about US$0.45 per 50-minute run. Learner Lab spend US$34.9 of US$50 for the 31 threshold and follow-up runs, including set-up and idle time | AWS on-demand price list; Learner Lab page, 2026-11-25 |
+| Re-projected total | Not needed: the follow-up was sized to the Learner Lab budget (DEVIATIONS #8-#10) | |
 
 ## Preliminary noise-pilot findings (2026-11-05)
 
@@ -231,3 +231,5 @@ metric; its start-up usage then counts. Single case.
 **Follow-up part c decision.** The Learner Lab page showed $21.9 used of $50 on 2026-11-21 at 17:44, and
 the lab's notification of 2026-11-22 00:29 reported $26.99 used; both at most $30, so the sixth C0 run
 (followup-c-b01-c0) is run, as fixed in DEVIATIONS.md #10.
+
+**Classification of the threshold event, updated 2026-11-25.** The scale-up in threshold-b03-c0 is described above as justified by demand, because the HPA formula still gave about 3 replicas. Under the categories added in DEVIATIONS #11 it is kept but ineffective: the added pod's mean utilisation 60-300 s after the scale-up was 0.02 of its request (1% of the service's load). The same holds for the other three fault-associated scale-ups (analysis/fault_categories.py).

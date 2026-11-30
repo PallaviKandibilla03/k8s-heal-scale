@@ -10,7 +10,7 @@ local_tools:
   python: 3.14.4
 
 cluster:
-  region: eu-west-1
+  region: eu-west-1          # pilot runs; Learner Lab runs: see learner_lab below
   kubernetes_version: "1.35"
   eks_platform_version: eks.27
   kubelet_version: v1.35.9-eks-6e7947a
@@ -31,3 +31,11 @@ components:
   prometheus_adapter: 5.4.0 (adapter v0.12.0)
   chaos_mesh: 2.8.7
   k6: v2.3.0
+
+learner_lab:
+  # Threshold-proximity and follow-up runs, 16-22 Nov 2026 (docs/DEVIATIONS.md #7)
+  account: AWS Academy Learner Lab (National College of Ireland)
+  region: us-east-1
+  cluster_config: infra/cluster-lab.yaml (LabEksClusterRole and LabEksNodeRole, no OIDC provider)
+  unchanged: Kubernetes version, instance type, node groups, application, components and their versions
+  note: run records from these sessions carry a copy of this file made before this section was added
